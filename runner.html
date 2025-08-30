@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Runner Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    #gameCanvas {
+      display: block;
+      margin: auto;
+      background: #222;
+    }
+    #score {
+      font-size: 24px;
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Runner Game 🏃</h1>
+  <div id="score">Skor: 0</div>
+  <canvas id="gameCanvas" width="600" height="300"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let score = 0;
+    let gameOver = false;
+
+    // Player
+    const player = {
+      x: 50,
+      y: 200,
+      width: 30,
+      height: 30,
+      color: "cyan",
+      dy: 0,
+      gravity: 0.6,
+      jump: -12,
+      grounded: true
+    };
+
+    // Obstacle
+    let obstacles = [];
+    let frame = 0;
+
+    // Input lompat
+    document.addEventListener("keydown", function(e) {
+      if (e.code === "Space" && player.grounded) {
+        player.dy = player.jump;
+        player.grounded = false;
+      }
+    });
+
+    function drawPlayer() {
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
+
+    function drawObstacles() {
+      ctx.fillStyle = "red";
+      obstacles.forEach(obs => {
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      });
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // update player
+      player.y += player.dy;
+      player.dy += player.gravity;
+
+      if (player.y + player.height >= canvas.height - 20) {
+        player.y = canvas.height - 20 - player.height;
+        player.dy = 0;
+        player.grounded = true;
+      }
+
+      // buat obstacle baru tiap beberapa frame
+      if (frame % 90 === 0) {
+        obstacles.push({
+          x: canvas.width,
+          y: canvas.height - 40,
+          width: 30,
+          height: 30
+        });
+      }
+
+      // update obstacle
+      obstacles.forEach(obs => {
+        obs.x -= 5;
+
+        // cek tabrakan
+        if (
+          player.x < obs.x + obs.width &&
+          player.x + player.width > obs.x &&
+          player.y < obs.y + obs.height &&
+          player.height + player.y > obs.y
+        ) {
+          gameOver = true;
+          document.getElementById("score").textContent = "Game Over! Skor: " + score;
+        }
+      });
+
+      // hapus obstacle yg keluar layar
+      obstacles = obstacles.filter(obs => obs.x + obs.width > 0);
+
+      // tambah skor
+      if (!gameOver && frame % 10 === 0) {
+        score++;
+        document.getElementById("score").textContent = "Skor: " + score;
+      }
+
+      drawPlayer();
+      drawObstacles();
+
+      frame++;
+      requestAnimationFrame(update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
